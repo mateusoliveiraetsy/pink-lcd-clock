@@ -10,11 +10,12 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: transparent;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Share Tech Mono', monospace;
+      transition: background-color 0.2s ease;
     }
 
     .clock-body {
@@ -40,6 +41,26 @@
       background: #f9c5d1;
       border-radius: 6px 6px 0 0;
       box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8);
+    }
+
+    /* Botão discreto de tema (Light / Dark) */
+    .theme-toggle {
+      position: absolute;
+      top: 7px;
+      right: 12px;
+      border: 1px solid rgba(122, 48, 72, 0.35);
+      background: rgba(255, 255, 255, 0.45);
+      color: #5c2336;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .theme-toggle:hover {
+      background: rgba(255, 255, 255, 0.75);
     }
 
     .lcd-screen {
@@ -123,6 +144,7 @@
 <body>
   <div class="clock-body">
     <div class="snooze-btn"></div>
+    <button class="theme-toggle" id="themeBtn" type="button" title="Toggle background">DARK</button>
     <div class="lcd-screen">
       <div class="main-time" id="time">--:--</div>
       <div class="side-info">
@@ -146,12 +168,42 @@
   </div>
 
   <script>
+    const STORAGE_KEY = 'pink_lcd_bg';
+    const DARK_BG = '#191919';
+    const LIGHT_BG = '#ffffff';
+
     const params = new URLSearchParams(window.location.search);
-    const bg = params.get("bg");
-    if (bg && /^[0-9a-fA-F]{3,8}$/.test(bg)) {
-      document.documentElement.style.backgroundColor = "#" + bg;
-      document.body.style.backgroundColor = "#" + bg;
+    const paramBg = params.get('bg');
+    const btn = document.getElementById('themeBtn');
+
+    function applyBg(color) {
+      document.documentElement.style.backgroundColor = color;
+      document.body.style.backgroundColor = color;
+      const isDark = color.toLowerCase() === DARK_BG;
+      btn.textContent = isDark ? 'LIGHT' : 'DARK';
     }
+
+    let initialBg = LIGHT_BG;
+    if (paramBg && /^[0-9a-fA-F]{3,8}$/.test(paramBg)) {
+      initialBg = '#' + paramBg;
+    } else {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) initialBg = saved;
+      } catch (_) {}
+    }
+    applyBg(initialBg);
+
+    btn.addEventListener('click', () => {
+      const current = document.body.style.backgroundColor;
+      const isCurrentlyDark =
+        current === 'rgb(25, 25, 25)' || current.toLowerCase() === DARK_BG;
+      const next = isCurrentlyDark ? LIGHT_BG : DARK_BG;
+      applyBg(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch (_) {}
+    });
 
     function updateClock() {
       const now = new Date();
